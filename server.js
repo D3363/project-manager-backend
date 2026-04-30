@@ -53,9 +53,31 @@ app.get('/api/projects', verifyToken, async (req, res) => {
 
 // --- TASKS ---
 app.post('/api/tasks', verifyToken, isAdmin, async (req, res) => {
-  const task = new Task(req.body);
-  await task.save();
-  res.status(201).json(task);
+  try {
+    const task = new Task(req.body);
+    await task.save();
+    res.status(201).json(task);
+  } catch (err) { res.status(400).json({ error: err.message }); }
+});
+
+// Fetch tasks (Admins see all, Members see only their own)
+app.get('/api/tasks', verifyToken, async (req, res) => {
+  const filter = req.user.role === 'Admin' ? {} : { assignedTo: req.user.id };
+  // We use .populate() to get the actual names of the project and user instead of just IDs
+  const tasks = await Task.find(filter).populate('project', 'name').populate('assignedTo', 'name');
+  res.json(tasks);
+});
+
+// Update a task's status (Todo -> Done)
+app.put('/api/tasks/:id', verifyToken, async (req, res) => {
+  const task = await Task.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true });
+  res.json(task);
+});
+
+// Fetch members (So the Admin can assign tasks to them)
+app.get('/api/users', verifyToken, isAdmin, async (req, res) => {
+  const users = await User.find({ role: 'Member' }, 'name email');
+  res.json(users);
 });
 
 // --- DASHBOARD ---
