@@ -13,6 +13,11 @@ const { verifyToken, isAdmin } = require('./middleware/auth');
 const app = express();
 app.use(express.json());
 app.use(cors());
+// --- WELCOME ROUTE ---
+app.get('/', (req, res) => {
+  res.send('Welcome to my Project Manager API! The server is running perfectly.');
+});
+
 
 // --- 1. AUTHENTICATION ---
 app.post('/api/auth/signup', async (req, res) => {
